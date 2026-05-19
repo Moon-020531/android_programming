@@ -57,6 +57,11 @@ public class MainActivity extends AppCompatActivity {
         ListView listView = findViewById(R.id.listViewRobots);
         Button btnShowMap = findViewById(R.id.btnShowMap);
         Button btnAlertTest = findViewById(R.id.btnAlertTest);
+        Button btnMap = findViewById(R.id.btnShowMap);
+
+        btnMap.setOnClickListener(v -> {
+            startActivity(new Intent(MainActivity.this, MapActivity.class));
+        });
 
         try {
             RobotDBHelper dbHelper = new RobotDBHelper(this);
