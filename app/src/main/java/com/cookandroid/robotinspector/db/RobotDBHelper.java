@@ -36,15 +36,7 @@ public class RobotDBHelper extends SQLiteOpenHelper {
     }
 
     private void copyDatabaseFromAssets() throws IOException {
-        // TODO ①: assets/databases/robots.db 를 context.getDatabasePath(DB_NAME) 로 복사
-        //   1) File dbFile = context.getDatabasePath(DB_NAME);
-        //   2) if (dbFile.exists()) return;
-        //   3) dbFile.getParentFile().mkdirs();
-        //   4) InputStream is = context.getAssets().open("databases/" + DB_NAME);
-        //      OutputStream os = new FileOutputStream(dbFile);
-        //      byte[] buf = new byte[1024]; int len;
-        //      while ((len = is.read(buf)) > 0) os.write(buf, 0, len);
-        //   5) android.util.Log.i("로봇DB", "DB 복사 완료") / Log.e("로봇DB", "복사 실패", e);
+
         File dbFile = context.getDatabasePath(DB_NAME);
         if (dbFile.exists()) {
             android.util.Log.i("로봇DB", "DB 이미 존재 — 복사 생략: " + dbFile.getPath());
@@ -102,8 +94,6 @@ public class RobotDBHelper extends SQLiteOpenHelper {
 
 
     public void insertInspection(int robotId, String memo) {
-        // TODO: SimpleDateFormat("yyyy-MM-dd HH:mm") 으로 createdAt 생성
-        //   execSQL("INSERT INTO inspections VALUES (NULL, " + robotId + ", '...', '...');")
         SQLiteDatabase db = this.getWritableDatabase();
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
         String createdAt = sdf.format(new Date());
@@ -111,8 +101,7 @@ public class RobotDBHelper extends SQLiteOpenHelper {
         db.execSQL(sql);
     }
     public List<Robot> getLowBatteryRobots(int threshold) {
-        // TODO: rawQuery("SELECT * FROM robots WHERE battery < " + threshold + ";")
-        //   name 과 battery 만 채워도 충분합니다 (Notification 본문에 표시할 용도).
+
         List<Robot> lowBatteryList = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT * FROM robots WHERE battery < " + threshold + ";", null);
