@@ -2,6 +2,7 @@ package com.cookandroid.robotinspector;
 
 import android.Manifest;
 import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -104,12 +105,54 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // TODO ⑧: BroadcastReceiver 동적 등록 (나중에 구현할 공간)
+
+        // TODO ⑧: 배터리 LOW 브로드캐스트 수신 시
+        batteryReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                android.util.Log.w("로봇배터리", "ACTION_BATTERY_LOW 수신 — DB 조회 시작");
+
+                // 1) 예외 처리(try-catch) 추가하여 DB 조회
+                try {
+                    RobotDBHelper dbHelper = new RobotDBHelper(context);
+                    List<Robot> lowRobots = dbHelper.getLowBatteryRobots(20);
+
+                    // 2) 알림 메시지 조립
+                    StringBuilder msg = new StringBuilder();
+                    if (lowRobots.isEmpty()) {
+                        msg.append("폰 배터리가 부족합니다. 현재 점검 필요 로봇 없음.");
+                    } else {
+                        msg.append("폰 배터리 부족 + 점검 필요 로봇 ")
+                                .append(lowRobots.size()).append("대\n");
+                        for (Robot r : lowRobots) {
+                            msg.append("- ").append(r.getName())
+                                    .append(" (배터리 ").append(r.getBattery()).append("%)\n");
+                        }
+                    }
+                    // 3) 조립된 메시지를 AlertService에 전달 (TODO ⑧ 완료)
+                    Intent svc = new Intent(context, AlertService.class);
+                    svc.putExtra("title", "배터리 경고");
+                    svc.putExtra("message", msg.toString());
+                    context.startService(svc);
+
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    android.util.Log.e("로봇배터리", "DB 조회 실패", e);
+                }
+            }
+        };
+        android.content.IntentFilter filter = new android.content.IntentFilter();
+        filter.addAction(Intent.ACTION_BATTERY_LOW);
+        registerReceiver(batteryReceiver, filter);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        // TODO ⑧: unregisterReceiver(batteryReceiver) (나중에 구현할 공간)
+        if (batteryReceiver != null) {
+            unregisterReceiver(batteryReceiver);
+            android.util.Log.i("로봇배터리", "BroadcastReceiver 해제");
+
+        }
     }
 }

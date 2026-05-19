@@ -101,23 +101,20 @@ public class RobotDBHelper extends SQLiteOpenHelper {
         db.execSQL(sql);
     }
     public List<Robot> getLowBatteryRobots(int threshold) {
-
-        List<Robot> lowBatteryList = new ArrayList<>();
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT * FROM robots WHERE battery < " + threshold + ";", null);
-
-        if (cursor.moveToFirst()) {
-            do {
-                Robot robot = new Robot();
-                // Notification 용도이므로 name과 battery만 세팅
-                robot.setName(cursor.getString(1));
-                robot.setBattery(cursor.getInt(3));
-
-                lowBatteryList.add(robot);
-            } while (cursor.moveToNext());
+        List<Robot> list = new ArrayList<>();
+        SQLiteDatabase sqlDB = this.getReadableDatabase();
+        Cursor cursor = sqlDB.rawQuery(
+                "SELECT * FROM robots WHERE battery < " + threshold + ";", null);
+        android.util.Log.i("로봇DB", "배터리 < " + threshold + "% 조회 — " + cursor.getCount() + "건");
+        while (cursor.moveToNext()) {
+            Robot r = new Robot();
+            r.setName(cursor.getString(1));
+            r.setBattery(cursor.getInt(3));
+            list.add(r);
         }
         cursor.close();
-        return lowBatteryList;
+        sqlDB.close();
+        return list;
     }
 
     @Override
