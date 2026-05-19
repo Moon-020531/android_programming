@@ -55,7 +55,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         ListView listView = findViewById(R.id.listViewRobots);
-        Button btnShowMap = findViewById(R.id.btnShowMap);    // 중복 변수 하나로 통합 수정
+        Button btnShowMap = findViewById(R.id.btnShowMap);
         Button btnAlertTest = findViewById(R.id.btnAlertTest);
 
         btnShowMap.setOnClickListener(v -> {
@@ -110,14 +110,12 @@ public class MainActivity extends AppCompatActivity {
         batteryReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                android.util.Log.w("로봇배터리", "ACTION_BATTERY_LOW 수신 — DB 조회 시작");
+                android.util.Log.w("로봇배터리", "배터리 브로드캐스트 수신 — DB 조회 시작");
 
-                // 1) 예외 처리(try-catch) 추가하여 DB 조회
                 try {
                     RobotDBHelper dbHelper = new RobotDBHelper(context);
                     List<Robot> lowRobots = dbHelper.getLowBatteryRobots(20);
 
-                    // 2) 알림 메시지 조립
                     StringBuilder msg = new StringBuilder();
                     if (lowRobots.isEmpty()) {
                         msg.append("폰 배터리가 부족합니다. 현재 점검 필요 로봇 없음.");
@@ -129,7 +127,6 @@ public class MainActivity extends AppCompatActivity {
                                     .append(" (배터리 ").append(r.getBattery()).append("%)\n");
                         }
                     }
-                    // 3) 조립된 메시지를 AlertService에 전달 (TODO ⑧ 완료)
                     Intent svc = new Intent(context, AlertService.class);
                     svc.putExtra("title", "배터리 경고");
                     svc.putExtra("message", msg.toString());
@@ -141,8 +138,10 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         };
+
         android.content.IntentFilter filter = new android.content.IntentFilter();
-        filter.addAction(Intent.ACTION_BATTERY_LOW);
+        filter.addAction(Intent.ACTION_BATTERY_LOW); // 배터리가 15% 이하로 떨어질 때
+        filter.addAction(Intent.ACTION_BATTERY_CHANGED); // ★ 테스트용: 배터리 잔량이 바뀔 때마다 수신
         registerReceiver(batteryReceiver, filter);
     }
 
@@ -150,9 +149,15 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         if (batteryReceiver != null) {
-            unregisterReceiver(batteryReceiver);
-            android.util.Log.i("로봇배터리", "BroadcastReceiver 해제");
-
+            // ★ 앱 튕김 방지용 안전 코드 적용
+            try {
+                unregisterReceiver(batteryReceiver);
+                android.util.Log.i("로봇배터리", "BroadcastReceiver 해제 성공");
+            } catch (IllegalArgumentException e) {
+                android.util.Log.e("로봇배터리", "리시버 해제 중 에러 무시됨", e);
+            } finally {
+                batteryReceiver = null;
+            }
         }
     }
 }
